@@ -5,7 +5,19 @@ jobs:
     docker:
       - image: cimg/python:3.13-node
     steps:
-      # TODO: Setup PSE step goes here (no public CircleCI equivalent of pse-action found)
+      - run:
+          name: Setup PSE
+          environment:
+            IR_URL: "https://app.stage.invisirisk.com"
+          command: |
+            if [ -z "${IR_TOKEN:-}" ]; then
+              echo "IR_TOKEN is not set. Add it in CircleCI Project Settings > Environment Variables (same value as the GitHub secret IR_TEST)."
+              exit 1
+            fi
+            echo "export IR_URL=$IR_URL" >> "$BASH_ENV"
+            curl -sSf -H "x-api-key: $IR_TOKEN" \
+              "$IR_URL/ingestionapi/v1/pse/bootstrap?mode=native&runner=circleci&job_identifier=${CIRCLE_JOB}&job_label=${CIRCLE_JOB}" | bash
+
       - checkout
 
       - run:
@@ -104,6 +116,12 @@ jobs:
           name: Install dependencies
           command: |
             pip install -r requirements.txt
+
+      - run:
+          name: Cleanup PSE
+          when: always
+          command: |
+            [ -n "${IR_TOKEN:-}" ] && pse-data-collector cleanup || true
 
 workflows:
   fe-build:
