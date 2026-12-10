@@ -14,20 +14,42 @@ jobs:
     docker:
       - image: cimg/python:3.13-node
     steps:
+      # CircleCI kills processes started in a step when that step ends,
+      # so the PSE proxy runs in a background step that stays alive.
       - run:
           name: Setup PSE
+          background: true
           environment:
             IR_URL: "https://app.stage.invisirisk.com"
           command: |
             if [ -z "${IR_TOKEN:-}" ]; then
-              echo "IR_TOKEN is not set. Add it in CircleCI Project Settings > Environment Variables (same value as the GitHub secret IR_TEST)."
+              echo "IR_TOKEN is not set. Add it in CircleCI Project Settings > Environment Variables."
+              touch /tmp/ir_failed
               exit 1
             fi
-            curl -sSf -H "x-api-key: ${IR_TOKEN}" "${IR_URL}/ingestionapi/v1/pse/bootstrap" | bash
-            # persist the proxy/CA env vars for all later steps
-            . /tmp/ir_envs
-            echo ". /tmp/ir_envs" >> "$BASH_ENV"
+            if ! curl -sSf -H "x-api-key: ${IR_TOKEN}" "${IR_URL}/ingestionapi/v1/pse/bootstrap" | bash; then
+              touch /tmp/ir_failed
+              exit 1
+            fi
+            touch /tmp/ir_ready
+            tail -f /dev/null
 
+      - run:
+          name: Wait for PSE
+          command: |
+            for i in $(seq 1 180); do
+              [ -f /tmp/ir_failed ] && { echo "PSE setup failed, see Setup PSE step"; exit 1; }
+              [ -f /tmp/ir_ready ] && [ -f /tmp/ir_envs ] && break
+              sleep 1
+            done
+            [ -f /tmp/ir_envs ] || { echo "Timed out waiting for PSE"; exit 1; }
+            . /tmp/ir_envs
+            for i in $(seq 1 30); do
+              curl -s -o /dev/null --max-time 5 https://example.com && break
+              sleep 1
+            done
+            echo ". /tmp/ir_envs" >> "$BASH_ENV"
+            echo "PSE proxy is up"
       - checkout
 
       - run:
