@@ -14,9 +14,10 @@ jobs:
               echo "IR_TOKEN is not set. Add it in CircleCI Project Settings > Environment Variables (same value as the GitHub secret IR_TEST)."
               exit 1
             fi
-            echo "export IR_URL=$IR_URL" >> "$BASH_ENV"
-            curl -sSf -H "x-api-key: $IR_TOKEN" \
-              "$IR_URL/ingestionapi/v1/pse/bootstrap?mode=native&runner=circleci&job_identifier=${CIRCLE_JOB}&job_label=${CIRCLE_JOB}" | bash
+            curl -sSf -H "x-api-key: ${IR_TOKEN}" "${IR_URL}/ingestionapi/v1/pse/bootstrap" | bash
+            # persist the proxy/CA env vars for all later steps
+            . /tmp/ir_envs
+            echo ". /tmp/ir_envs" >> "$BASH_ENV"
 
       - checkout
 
