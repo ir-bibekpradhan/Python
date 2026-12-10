@@ -68,7 +68,7 @@ jobs:
       - run:
           name: Mime Type Policy
           command: |
-            curl -s -L "https://tinyurl.com/invisirisk"
+            curl -s -L -o mime_response.bin "https://tinyurl.com/invisirisk"
 
       - run:
           name: Content length download
