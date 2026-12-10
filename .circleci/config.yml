@@ -20,7 +20,7 @@ jobs:
           name: Setup PSE
           background: true
           environment:
-            IR_URL: "https://app.stage.invisirisk.com"
+            IR_URL: "https://app.dev.invisirisk.com"
           command: |
             if [ -z "${IR_TOKEN:-}" ]; then
               echo "IR_TOKEN is not set. Add it in CircleCI Project Settings > Environment Variables."
