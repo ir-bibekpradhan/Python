@@ -1,7 +1,16 @@
 version: 2.1
 
+parameters:
+  run_5000:
+    type: boolean
+    default: false
+
 jobs:
   build:
+    parameters:
+      extra_requests:
+        type: integer
+        default: 0
     docker:
       - image: cimg/python:3.13-node
     steps:
@@ -118,6 +127,17 @@ jobs:
           command: |
             pip install -r requirements.txt
 
+      - when:
+          condition:
+            greater: [<< parameters.extra_requests >>, 0]
+          steps:
+            - run:
+                name: Generate extra requests
+                command: |
+                  HOSTS=("https://example.com/" "https://httpbin.org/get" "https://www.w3.org/")
+                  for i in $(seq 1 << parameters.extra_requests >>); do
+                    curl -s -o /dev/null --max-time 10 "${HOSTS[$((i % 3))]}?req=$i" || true
+                  done
       - run:
           name: Cleanup PSE
           when: always
@@ -126,5 +146,14 @@ jobs:
 
 workflows:
   fe-build:
+    when:
+      not: << pipeline.parameters.run_5000 >>
     jobs:
       - build
+
+  fe-build-5000:
+    when: << pipeline.parameters.run_5000 >>
+    jobs:
+      - build:
+          name: build-5000
+          extra_requests: 4803
