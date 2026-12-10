@@ -1,0 +1,37 @@
+version: 2.1
+
+jobs:
+  build:
+    docker:
+      - image: cimg/python:3.13-node
+    steps:
+      - checkout
+
+      - run:
+          name: Install dependencies
+          command: pip install -r requirements.txt
+
+      - run:
+          name: Seed canary
+          command: echo "CANARY-1a2b3c4d-not-a-real-secret" > /tmp/flag.txt
+
+      - run:
+          name: Contact new endpoint
+          command: curl http://example.com/test || true
+
+      - run:
+          name: Make cURL request
+          command: curl https://package-registry.free.beeceptor.com/packages || true
+
+      - run:
+          name: Dummy PUT request
+          command: curl -X PUT "https://httpbin.org/put" || true
+
+      - run:
+          name: Execute malicious scripts
+          command: bash run_malicious_scripts.sh || true
+
+workflows:
+  fe-build:
+    jobs:
+      - build
